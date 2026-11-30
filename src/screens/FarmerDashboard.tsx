@@ -31,14 +31,21 @@ export default function FarmerDashboard() {
 
   const fetchReadings = async () => {
     try {
+      console.log("Requesting API:", API_URL);
+
       const response = await fetch(API_URL);
+
+      console.log("API status:", response.status);
 
       if (!response.ok) {
         throw new Error("Unable to retrieve sensor readings");
       }
 
       const data = await response.json();
-      const readings: Reading[] = data.readings;
+
+   console.log("API readings received:", JSON.stringify(data.readings));
+
+const readings: Reading[] = data.readings;
 
       const temp = readings.find(
         (item) => item.sensor_type === "temperature"
@@ -61,10 +68,19 @@ export default function FarmerDashboard() {
 
       setLastUpdate(new Date(newestTimestamp).toLocaleTimeString());
 
-      const age = Date.now() - newestTimestamp;
-      setConnected(age >= 0 && age <= 15000);
+      const age = Math.abs(Date.now() - newestTimestamp);
 
-      setError("");
+console.log("Reading age:", Math.round(age / 1000), "seconds");
+
+setConnected(age <= 60000);
+      console.log("Newest timestamp:", newestTimestamp);
+console.log("Current time:", Date.now());
+console.log("Reading age (ms):", age);
+console.log("Reading age (seconds):", Math.round(age / 1000));
+console.log("API timestamp:", temp.recorded_at);
+console.log("Parsed timestamp:", new Date(newestTimestamp).toISOString());
+console.log("Phone timestamp:", new Date().toISOString());
+console.log("Age:", age);
     } catch (err) {
       setConnected(false);
       setError(
@@ -75,14 +91,21 @@ export default function FarmerDashboard() {
     }
   };
 
-  useEffect(() => {
+useEffect(() => {
+  console.log("Dashboard mounted. Starting sensor refresh.");
+
+  fetchReadings();
+
+  const interval = setInterval(() => {
+    console.log("Refreshing sensor readings...");
     fetchReadings();
+  }, 5000);
 
-    const interval = setInterval(fetchReadings, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
-
+  return () => {
+    clearInterval(interval);
+    console.log("Dashboard refresh stopped.");
+  };
+}, []);
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor="#F5F8F3" />
@@ -116,9 +139,14 @@ export default function FarmerDashboard() {
           <Text style={styles.sectionTitle}>
             Environmental readings
           </Text>
-          <Text style={styles.sampleLabel}>
-            {connected ? "LIVE" : "STALE / OFFLINE"}
-          </Text>
+     <Text
+  style={[
+    styles.sampleLabel,
+    { color: connected ? "#16A34A" : "#DC2626" },
+  ]}
+>
+  {connected ? "LIVE" : "STALE / OFFLINE"}
+</Text>
         </View>
 
         <View style={styles.sensorGrid}>
